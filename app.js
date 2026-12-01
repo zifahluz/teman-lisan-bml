@@ -1,4 +1,4 @@
-import { notaPerbualan } from "./nota.js?v=15";
+import { renderNota } from "./nota.js?v=16";
 import { renderOralCriteria } from "./kriteria-lisan.js?v=3";
 
 const main = document.querySelector('main');
@@ -339,6 +339,16 @@ function dashboard() {
   main.innerHTML='<h1>Kemajuan saya</h1><p>'+rows.filter(row=>progress[row.id].done).length+' latihan selesai. Kemajuan ini disimpan dalam pelayar ini.</p>'+
     (rows.length ? '<div class="bank">'+cards(rows)+'</div>' : '<p>Mulakan satu latihan untuk melihat kemajuan kamu.</p>');
 }
+let cleanupNota;
+function focusNotaSection(route) {
+  const id = route.split('/')[1];
+  if (!['fahami', 'rancang', 'kembangkan', 'sampaikan', 'contoh', 'latihan'].includes(id)) return false;
+  const heading = document.getElementById(id);
+  if (!heading) return false;
+  heading.focus({preventScroll:true});
+  heading.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+  return true;
+}
 function render() {
   const route=location.hash.slice(1);
   const area = route.startsWith('latihan/') ? (route.startsWith('latihan/bml-') ? 'perbualan' : 'bacaan') : (route.split('/')[0] || 'utama');
@@ -346,10 +356,15 @@ function render() {
     if (link.hash === '#' + area) link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
   }
+  if (area === 'nota-perbualan') {
+    cleanupNota ??= renderNota(main);
+    return;
+  }
+  cleanupNota?.();
+  cleanupNota = undefined;
   if (route==='perbualan' || route==='bacaan') list(true);
   else if (route==='kemajuan') dashboard();
   else if (area === "kriteria-lisan") renderOralCriteria(main, route);
-  else if (route.split("/")[0] === "nota-perbualan") main.innerHTML = notaPerbualan(route);
   else if (route.startsWith('latihan/')) {
     const row=[...bank,...readings].find(item=>item.id===route.slice(8));
     if (row) practice(row);
@@ -363,11 +378,13 @@ try {
     return response.json();
   }));
   render();
+  focusNotaSection(location.hash.slice(1));
   addEventListener('hashchange',event=>{
     if (location.hash==='#main') return;
     const returning = ['#perbualan','#bacaan'].includes(location.hash) && event.oldURL.includes('#latihan/');
     const previousId = event.oldURL.split('#latihan/')[1];
     render();
+    if (focusNotaSection(location.hash.slice(1))) return;
     const card = returning && document.getElementById('card-' + previousId);
     const archive = card && card.closest('details');
     if (archive) archive.open = true;
