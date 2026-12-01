@@ -23,12 +23,12 @@ function home() {
   const last = [...bank,...readings].filter(row => progress[row.id]).sort((a,b) => progress[b.id].visited-progress[a.id].visited)[0];
   main.innerHTML = '<section class="hero"><div><small>Studio Latihan Lisan Kendiri</small><h1>Apakah yang ingin kamu latih hari ini?</h1><p>Latih penyampaian lisan dan perbincangan dalam Bahasa Melayu Lanjutan.</p></div><div class="wave" aria-hidden="true">' + '<i></i>'.repeat(9) + '</div></section>' +
     '<div class="paths activity-paths">' +
-      '<a class="path" href="#perbualan"><img src="./assets/penyampaian.svg" width="720" height="500" alt=""><div class="path-copy"><h2>Penyampaian Lisan</h2><p>Rancang pendirian dan huraikan hujah dengan jelas.</p></div></a>' +
-      '<a class="path" href="#perbualan"><img src="./assets/perbincangan.svg" width="720" height="500" alt=""><div class="path-copy"><h2>Perbincangan</h2><p>Rancang respons, kembangkan isi dan semak jawapan kamu.</p></div></a></div>' +
+      '<a class="path" href="#perbualan"><img src="./assets/penyampaian.webp" width="720" height="500" alt=""><div class="path-copy"><h2>Penyampaian Lisan</h2><p>Rancang pendirian dan huraikan hujah dengan jelas.</p></div></a>' +
+      '<a class="path" href="#perbualan"><img src="./assets/perbincangan.webp" width="720" height="500" alt=""><div class="path-copy"><h2>Perbincangan</h2><p>Rancang respons, kembangkan isi dan semak jawapan kamu.</p></div></a></div>' +
     (last ? '<p class="resume"><a href="#latihan/' + last.id + '">Sambung latihan · '+escape(last.theme)+'</a></p>' : '');
 }
 function thumbnail(row, eager = false) {
-  return `<img class="set-thumbnail" src="./assets/sets/${row.id}.svg" width="256" height="256" alt="" loading="${eager ? 'eager' : 'lazy'}" decoding="async">`;
+  return `<img class="set-thumbnail" src="./assets/sets/${row.id}.webp" width="256" height="256" alt="" loading="${eager ? 'eager' : 'lazy'}" decoding="async">`;
 }
 function cards(rows, compact = false) {
   return rows.map((row, index) => {
