@@ -1,4 +1,4 @@
-import { renderNota } from "./nota.js?v=16";
+import { renderNota } from "./nota.js?v=17";
 import { renderOralCriteria } from "./kriteria-lisan.js?v=3";
 
 const main = document.querySelector('main');
