@@ -254,18 +254,27 @@ function planPanel(plan, hints, legacy, experience) {
     <p class="plan-notice" id="notice" role="status">Catatan disimpan dalam pelayar ini.</p>
   </section>`;
 }
-function practice(row) {
+function practice(row, selectedQuestion) {
   const conversation = Boolean(row.year);
   const total = row.questions?.length || 1;
-  const index = Math.max(0,Math.min(total-1,progress[row.id]?.index || 0));
+  const hasAdditionalQuestions = row.id === 'bml-2025-1';
+  const index = selectedQuestion ?? (hasAdditionalQuestions ? 0 : Math.max(0, Math.min(total-1, progress[row.id]?.index || 0)));
   const plan = progress[row.id]?.plans?.[index] || {};
   update(row.id,{index});
   main.innerHTML='<div class="detail"><a href="#'+(conversation?'perbualan':'bacaan')+'">Kembali ke '+(conversation?'Senarai Soalan':'Bacaan Lantang')+'</a>' +
     (conversation || !row.category ? '<h1>'+escape(row.theme)+'</h1>' : '') +
     (conversation
       ? '<section class="panel context-panel">'+thumbnail(row, true)+'<div><h2>Ringkasan konteks</h2><p>'+escape(row.context)+'</p></div></section>'+
-        '<section class="panel"><h2>'+(index===0?'Penyampaian Lisan':'Perbincangan · Soalan '+index)+'</h2><p class="question">'+escape(row.questions[index])+'</p><div class="actions"><button id="prev" '+(index===0?'disabled':'')+'>Soalan sebelumnya</button><button id="next" '+(index===total-1?'disabled':'')+'>Soalan seterusnya</button></div></section>'
+        (hasAdditionalQuestions
+          ? `<section class="panel"><h2>Penyampaian Lisan</h2><p class="question">${escape(row.questions[0])}</p>
+              <details class="additional-questions"${index > 0 ? ' open' : ''}>
+                <summary>Soalan Tambahan</summary>
+                <ol start="2">${row.questions.slice(1).map((question, offset) =>
+                  `<li><button type="button" data-question-index="${offset+1}"${index === offset+1 ? ' aria-current="true"' : ''}>${escape(question)}</button></li>`).join('')}</ol>
+              </details></section>`
+          : '<section class="panel"><h2>'+(index===0?'Penyampaian Lisan':'Perbincangan · Soalan '+index)+'</h2><p class="question">'+escape(row.questions[index])+'</p><div class="actions"><button id="prev" '+(index===0?'disabled':'')+'>Soalan sebelumnya</button><button id="next" '+(index===total-1?'disabled':'')+'>Soalan seterusnya</button></div></section>')
       : readingPanel(row)) +
+    (hasAdditionalQuestions && index > 0 ? `<p class="plan-selection">Merancang jawapan untuk soalan ${index+1}</p>` : '') +
     (conversation ? planPanel(plan, row.ipck[index], progress[row.id]?.notes?.[index], row.experienceQuestions?.includes(index)) : '') +
     '<section class="panel"><h2>Semak latihan</h2>' +
     (conversation
@@ -279,21 +288,38 @@ function practice(row) {
       document.querySelector('.question').setAttribute('tabindex','-1');
       document.querySelector('.question').focus();
     }
-    const questionNav = document.createElement('nav');
-    questionNav.className = 'question-picker';
-    questionNav.setAttribute('aria-label','Pilih soalan');
-    row.questions.forEach((_, i) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = i+1;
-      button.setAttribute('aria-label', 'Soalan ' + (i+1));
-      if (i === index) button.setAttribute('aria-current', 'step');
-      else button.onclick = () => switchQuestion(i);
-      questionNav.append(button);
-    });
-    document.querySelector('.question').before(questionNav);
-    document.querySelector('#prev').onclick=()=>switchQuestion(index-1);
-    document.querySelector('#next').onclick=()=>switchQuestion(index+1);
+    if (hasAdditionalQuestions) {
+      const additional = main.querySelector('.additional-questions');
+      for (const button of additional.querySelectorAll('[data-question-index]')) {
+        button.onclick = () => {
+          const next = Number(button.dataset.questionIndex);
+          practice(row, next);
+          main.querySelector('[data-question-index][aria-current]').focus();
+        };
+      }
+      additional.ontoggle = () => {
+        if (!additional.open && index > 0) {
+          practice(row, 0);
+          main.querySelector('.additional-questions summary').focus();
+        }
+      };
+    } else {
+      const questionNav = document.createElement('nav');
+      questionNav.className = 'question-picker';
+      questionNav.setAttribute('aria-label','Pilih soalan');
+      row.questions.forEach((_, i) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = i+1;
+        button.setAttribute('aria-label', 'Soalan ' + (i+1));
+        if (i === index) button.setAttribute('aria-current', 'step');
+        else button.onclick = () => switchQuestion(i);
+        questionNav.append(button);
+      });
+      document.querySelector('.question').before(questionNav);
+      document.querySelector('#prev').onclick=()=>switchQuestion(index-1);
+      document.querySelector('#next').onclick=()=>switchQuestion(index+1);
+    }
     const savePlan = changes => {
       Object.assign(plan, changes);
       update(row.id, {plans:{...progress[row.id].plans, [index]:plan}});
